@@ -1,0 +1,53 @@
+name: Daily Product Jobs
+
+on:
+  schedule:
+    - cron: '0 0 * * *'   # 00:00 UTC = 08:00 SGT
+  workflow_dispatch:        # Manual trigger from Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-jobs:
+    runs-on: ubuntu-latest
+    env:
+      SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      TZ: Asia/Singapore
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore job cache
+        uses: actions/cache@v4
+        with:
+          path: cache/job_cache.json
+          key: job-finder-cache-${{ runner.os }}-${{ github.run_number }}
+          restore-keys: |
+            job-finder-cache-${{ runner.os }}-
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create required directories
+        run: mkdir -p output cache
+
+      - name: Set run date (SGT)
+        run: echo "RUN_DATE=$(TZ=Asia/Singapore date +%Y-%m-%d)" >> $GITHUB_ENV
+
+      - name: Run job finder
+        run: python main.py
+
+      - name: Upload Excel artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-product-jobs-${{ env.RUN_DATE }}
+          path: output/
+          retention-days: 7

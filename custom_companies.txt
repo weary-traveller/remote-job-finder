@@ -1,0 +1,6 @@
+# Custom companies to always probe for ATS portals.
+# One company name per line. Lines starting with # are ignored.
+# These are probed every run regardless of whether they appear on job boards.
+# Example: add any company you know posts remote PM roles directly on their ATS.
+
+Hopper
